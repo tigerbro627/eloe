@@ -84,6 +84,6 @@ public class SpawnerMenu extends ChestMenu {
 		return !be.isRemoved()
 				&& player.level() instanceof ServerLevel level
 				&& level == be.getLevel()
-				&& player.distanceToSqr(be.getBlockPos().getCenter()) <= 64;
+				&& player.distanceToSqr(be.getBlockPos().getX() + 0.5, be.getBlockPos().getY() + 0.5, be.getBlockPos().getZ() + 0.5) <= 64;
 	}
 }

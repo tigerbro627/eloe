@@ -1,0 +1,32 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+// All files sit in the top folder, so list them here instead of using src/.
+// If you add a new .java file, it is picked up automatically.
+def javaFiles = projectDir.listFiles().findAll { it.name.endsWith('.java') }
+
+tasks.named('compileJava') {
+	source javaFiles
+	options.release = 25
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	from('fabric.mod.json') {
+		expand "version": version
+	}
+	from('smartspawner.mixins.json')
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}

@@ -19,9 +19,11 @@ tasks.named('compileJava') {
 
 processResources {
 	def version = project.version
+	def minecraft = project.minecraft_version.tokenize('.').take(2).join('.')
 	inputs.property "version", version
+	inputs.property "minecraft", minecraft
 	from('fabric.mod.json') {
-		expand "version": version
+		expand "version": version, "minecraft": minecraft
 	}
 	from('smartspawner.mixins.json')
 }

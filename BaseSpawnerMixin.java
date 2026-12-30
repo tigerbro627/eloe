@@ -28,6 +28,10 @@ public class BaseSpawnerMixin {
 		}
 		ci.cancel();
 
+		if (level.getGameTime() % 8 == 0) {
+			SpawnerLogic.feedHopper(be, level);
+		}
+
 		if (!level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SpawnerLogic.RANGE)) {
 			return;
 		}

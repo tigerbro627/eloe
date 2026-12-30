@@ -1,5 +1,7 @@
 package com.example.smartspawner;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -7,9 +9,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -58,6 +64,36 @@ public final class SpawnerLogic {
 		}
 		be.setAttached(SmartSpawner.SMART, smart);
 		return smart;
+	}
+
+	/** Moves one stored item into an unlocked hopper directly below. */
+	public static void feedHopper(SpawnerBlockEntity be, ServerLevel level) {
+		BlockPos below = be.getBlockPos().below();
+		if (!(level.getBlockEntity(below) instanceof HopperBlockEntity hopper)
+				|| !level.getBlockState(below).getValue(HopperBlock.ENABLED)) {
+			return;
+		}
+		SpawnerData data = data(be);
+		List<ItemStack> items = new ArrayList<>();
+		data.items().forEach(s -> items.add(s.copy()));
+
+		for (ItemStack stored : items) {
+			ItemStack left = HopperBlockEntity.addItem(null, hopper, stored.copyWithCount(1), Direction.UP);
+			if (left.isEmpty()) {
+				stored.shrink(1);
+				items.removeIf(ItemStack::isEmpty);
+				save(be, new SpawnerData(data.xp(), items));
+				return;
+			}
+		}
+	}
+
+	/** Drops everything stored, then empties the storage so it can't drop twice. */
+	public static void dropAll(SpawnerBlockEntity be, ServerLevel level, BlockPos pos) {
+		SpawnerData data = data(be);
+		save(be, SpawnerData.EMPTY);
+		data.items().forEach(s -> Block.popResource(level, pos, s.copy()));
+		if (data.xp() > 0) ExperienceOrb.award(level, Vec3.atCenterOf(pos), data.xp());
 	}
 
 	public static void generate(SpawnerBlockEntity be, ServerLevel level) {
